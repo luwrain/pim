@@ -4,6 +4,9 @@
 package org.luwrain.app.tasks;
 
 import java.util.*;
+import java.io.*;
+
+import com.google.gson.*;
 
 import org.luwrain.core.*;
 import org.luwrain.core.events.*;
@@ -27,6 +30,7 @@ public class MainLayout extends LayoutBase implements ListArea.ClickHandler<Task
 
     private final TaskList defaultTaskList;
     private Task currentTask = null;
+    private boolean hideCompleted = true;
 
     private final EditArea.ChangeListener contentChangeListener;
 
@@ -66,7 +70,10 @@ public class MainLayout extends LayoutBase implements ListArea.ClickHandler<Task
     });
 
 	final var tasksActions = actions(
-					 actCreateTask(), actDeleteTask()
+					 actCreateTask(), actDeleteTask(),
+					 actCloseTask(), actReopenTask(),
+					 actHideCompleted(), actShowCompleted(),
+					 actSaveToJson()
 	    );
 
 	setAreaLayout(AreaLayout.LEFT_RIGHT, tasksArea, tasksActions, contentEdit, null);
@@ -132,21 +139,154 @@ public class MainLayout extends LayoutBase implements ListArea.ClickHandler<Task
 	    });
     }
 
+    ActionInfo actCloseTask()
+    {
+	return action("close", app.getStrings().closeTask(), new InputEvent(Special.F2), () -> {
+	final var selected = tasksArea.selected();
+	if (selected == null)
+	    return false;
+	selected.setStatus(Task.Status.DONE);
+	selected.setCompletedTimestamp(new Date().getTime());
+	app.persist.getTaskDAO().update(selected);
+	loadTasks();
+	app.getLuwrain().playSound(Sounds.DONE);
+	return true;
+	    });
+    }
+
+    ActionInfo actReopenTask()
+    {
+	return action("reopen", app.getStrings().reopenTask(), new InputEvent(Special.F3), () -> {
+	final var selected = tasksArea.selected();
+	if (selected == null)
+	    return false;
+	selected.setStatus(Task.Status.NEW);
+	app.persist.getTaskDAO().update(selected);
+	loadTasks();
+	app.getLuwrain().playSound(Sounds.DONE);
+	return true;
+	    });
+    }
+
+    ActionInfo actHideCompleted()
+    {
+	return action("hide-completed", app.getStrings().hideCompleted(), new InputEvent(Special.F4), () -> {
+	hideCompleted = true;
+	loadTasks();
+	return true;
+	    });
+    }
+
+    ActionInfo actShowCompleted()
+    {
+	return action("show-completed", app.getStrings().showCompleted(), new InputEvent(Special.F5), () -> {
+	hideCompleted = false;
+	loadTasks();
+	return true;
+	    });
+    }
+
+    ActionInfo actSaveToJson()
+    {
+	return action("save-json", app.getStrings().saveToJson(), new InputEvent(Special.F6), () -> {
+	final var path = app.conv.saveToJsonPath();
+	if (path == null || path.isEmpty())
+	    return true;
+	if (!saveTasksToJson(path))
+	{
+	    app.message(app.getStrings().saveToJsonError(), Luwrain.MessageType.ERROR);
+	    return true;
+	}
+	app.getLuwrain().playSound(Sounds.DONE);
+	return true;
+	    });
+    }
+
+    private boolean saveTasksToJson(String path)
+    {
+	final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+	try (final var writer = new FileWriter(new File(path)))
+	{
+	    gson.toJson(tasks, writer);
+	    return true;
+	}
+	catch(IOException e)
+	{
+	    return false;
+	}
+    }
+
     void loadTasks()
     {
 	tasks.clear();
 	final var loaded = app.persist.getTaskDAO().load(defaultTaskList);
 	if (loaded != null)
-	    tasks.addAll(loaded);
+	{
+	    for (final var t: loaded)
+		if (!hideCompleted || t.getStatus() != Task.Status.DONE)
+		    tasks.add(t);
+	}
 	Collections.sort(tasks, (v1, v2) -> {
-		if (v1.getPriority() == Task.Priority.URGENT && v2.getPriority() != Task.Priority.URGENT)
-		    return -1;
-		if (v2.getPriority() == Task.Priority.URGENT && v1.getPriority() != Task.Priority.URGENT)
-		    return 1;
-				if (v1.getPriority() == Task.Priority.HIGH && v2.getPriority() != Task.Priority.HIGH)
-		    return -1;
-		if (v2.getPriority() == Task.Priority.HIGH && v1.getPriority() != Task.Priority.HIGH)
-		    return 1;
+		final int s1, s2;
+		switch(requireNonNullElse(v1.getStatus(), Task.Status.NEW))
+		{
+		case NEW: s1 = 0; break;
+		case IN_PROGRESS: s1 = 1; break;
+		case DONE :s1 = 2; break;
+		case CANCELLED: s1 = 2; break;
+		default:
+		    s1 = 0;
+		    		}
+				switch(requireNonNullElse(v2.getStatus(), Task.Status.NEW))
+		{
+		case NEW: s2 = 0; break;
+		case IN_PROGRESS: s2 = 1; break;
+		case DONE :s2 = 2; break;
+		case CANCELLED: s2 = 2; break;
+		default:
+		    s2 = 0;
+		    		}
+				final int p1, p2;
+				switch(requireNonNullElse(v1.getPriority(), Task.Priority.NORMAL))
+				{
+				case LOW: p1 = 0; break;
+				case NORMAL: p1 = 1; break;
+				case HIGH: p1 = 2; break;
+				case URGENT: p1 = 3; break;
+				default:
+				    p1 = 0;
+				}
+								switch(requireNonNullElse(v2.getPriority(), Task.Priority.NORMAL))
+				{
+				case LOW: p2 = 0; break;
+				case NORMAL: p2 = 1; break;
+				case HIGH: p2 = 2; break;
+				case URGENT: p2 = 3; break;
+				default:
+				    p2 = 0;
+				}
+								if (s1 < s2)
+								    return -1;
+								if (s1 > s2)
+								    return 1;
+								if (p1 < p2)
+								    return 1;
+								if (p1 > p2)
+								    return -1;
+								final long t1, t2;
+								if (p1 != 2)
+								{
+								    t1 = v1.getDueTimestamp();
+								    								    t2 = v2.getDueTimestamp();
+								} else
+								{
+								    t1 = v1.getCompletedTimestamp();
+								    								    t2 = v2.getCompletedTimestamp();
+								}
+								if (t1 < t2)
+								    return -1;
+								if (t1 > t2)
+								    return 1;
 		return 0;
 	    });
 	tasksArea.refresh();
@@ -185,19 +325,16 @@ public class MainLayout extends LayoutBase implements ListArea.ClickHandler<Task
 
 	@Override public void announceItem(Task task, Set<Flags> flags)
 	{
-	    if (task == null)
-	    {
-		app.setEventResponse(hint(Hint.EMPTY_LINE));
-		return;
-	    }
-	    app.setEventResponse(listItem(requireNonNullElse(task.getTitle(), "") + " " + app.getStrings().taskListSuffix()));
+	    final var title = requireNonNullElse(task.getTitle(), "");
+	    if (task.getPriority() == Task.Priority.URGENT)
+		app.setEventResponse(listItem(Sounds.ATTENTION, title, Suggestions.CLICKABLE_LIST_ITEM)); else
+	    app.setEventResponse(listItem(title));
 	}
 
 	@Override public String getScreenAppearance(Task task, Set<Flags> flags)
 	{
-	    if (task == null)
-		return "";
 	    return requireNonNullElse(task.getTitle(), "");
 	}
     }
 }
+

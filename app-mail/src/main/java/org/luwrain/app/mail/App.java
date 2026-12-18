@@ -31,7 +31,7 @@ public final class App extends AppBase<Strings> implements MonoApp
     @Override protected AreaLayout onAppInit() throws Exception
     {
 hooks = new Hooks(getLuwrain());
-data = new Data(getLuwrain(), getStrings(), new File(getLuwrain().getFileProperty(Luwrain.PROP_DIR_USERHOME), ".luwrain-defaults.conf"));
+data = new Data(getLuwrain(), getStrings(), new File(new File(getLuwrain().getDir("~")), ".luwrain-defaults.conf"));
 conv = new Conv(this);
 mainLayout = new MainLayout(this, data);
 

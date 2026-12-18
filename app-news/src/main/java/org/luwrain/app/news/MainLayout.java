@@ -28,6 +28,7 @@ final class MainLayout extends LayoutBase
     {
 	super(app);
 	this.app = app;
+	
 	groupsArea = new ListArea<GroupWrapper>(listParams(p -> {
 		    p.name = app.getStrings().groupsAreaName();
 		    p.model = new ListModel<GroupWrapper>(app.groups){
@@ -37,11 +38,13 @@ final class MainLayout extends LayoutBase
 		    p.clickHandler = (area, index, group) -> onGroupsClick(group);
 		}));
 setPropertiesHandler(groupsArea, a -> {
+	
 	final var g = groupsArea.selected();
 	if (g == null)
 	    return null;
 	return new GroupPropertiesLayout(app, g.group, getReturnAction());
     });
+
 	final Actions groupsActions = actions(
 					      action("show-read", app.getStrings().actionShowWithReadOnly(), new InputEvent('='), ()->setShowAllGroupsMode(true)),
 					      action("hide-read", app.getStrings().actionHideWithReadOnly(), new InputEvent('-'),()->setShowAllGroupsMode(false)),

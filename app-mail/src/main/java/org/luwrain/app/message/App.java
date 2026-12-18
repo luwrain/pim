@@ -133,7 +133,7 @@ notNull(message, "message");
 
     private String getUserAgent()
     {
-	final String ver = getLuwrain().getProperty("luwrain.version");
+	final String ver = ""; //FIXME:getLuwrain().getProperty("luwrain.version");
 	if (!ver.isEmpty())
 	    return "LUWRAIN v" + ver;
 	return "LUWRAIN";

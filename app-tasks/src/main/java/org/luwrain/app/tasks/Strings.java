@@ -19,6 +19,14 @@ public interface Strings
     String deleteTaskPopupName();
     String deleteTaskPopupText();
     String defaultTaskListName();
+    String closeTask();
+    String reopenTask();
+    String hideCompleted();
+    String showCompleted();
+    String saveToJson();
+    String saveToJsonPopupName();
+    String saveToJsonPopupPrefix();
+    String saveToJsonError();
 
     // Task properties form
     String taskPropertiesAreaName(String title);

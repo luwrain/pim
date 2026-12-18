@@ -18,8 +18,10 @@ import lombok.*;
  */
 @Data
 @NoArgsConstructor
-public class Group implements Serializable
+public final class Group implements Serializable
 {
+private static final long serialVersionUID = 1L;
+    
     /** The unique identifier of the group. */
     private int id;
 

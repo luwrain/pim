@@ -128,9 +128,8 @@ public final class NewsPersistence
     @Override public List<Article> load(Group group)
     {
 	requireNonNull(group, "group");
-			return runner.run(() -> articlesMap.entrySet().stream()
-					  .filter(e -> e.getValue().getGroupId() == group.getId())
-						    .map( e -> e.getValue() )
+			return runner.run(() -> loadAllArticles().stream()
+					  .filter(e -> e.getGroupId() == group.getId())
 						    .toList());
     }
 
@@ -139,11 +138,23 @@ public final class NewsPersistence
 			requireNonNull(group, "group");
 			if (filter == null)
 			    return load(group);
-			return runner.run(() -> articlesMap.entrySet().stream()
-					  .filter(e -> e.getValue().getGroupId() == group.getId())
-					  .filter(e -> filter.test(e.getValue()))
-						    .map( e -> e.getValue() )
+			return runner.run(() -> loadAllArticles().stream()
+					  .filter(e -> e.getGroupId() == group.getId())
+					  .filter(e -> filter.test(e))
 						    .toList());
+	    }
+
+	    private List<Article> loadAllArticles()
+	    {
+		final var res = new ArrayList<Article>();
+		final var c = articlesMap.cursor(null);
+		while (c.hasNext())
+		{
+		    c.next();
+		    res.add(c.getValue());
+		}
+
+		return res;
 	    }
 
     @Override public void update(Article article)

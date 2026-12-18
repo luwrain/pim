@@ -77,10 +77,13 @@ groups.addAll(g.stream().map(e -> new GroupWrapper(e, 0)).toList());
 	this.articles.addAll(persist.getArticleDAO().load(group, a -> (a.getStatus() != Article.Status.READ)));
 	if (articles.isEmpty())
 	    this.articles.addAll(persist.getArticleDAO().load(group));
-	/*FIXME:
-	if (articles != null)
-	    Collections.sort(articles);
-	*/
+	Collections.sort(articles, (a1, a2) -> {
+		if (a1.getPublishedTimestamp() < a2.getPublishedTimestamp())
+		    return 1;
+				if (a1.getPublishedTimestamp() > a2.getPublishedTimestamp())
+		    return -1;
+		return 0;
+	    });
     }
 
     @Override public boolean onEscape()

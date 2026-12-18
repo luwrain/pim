@@ -6,6 +6,7 @@ package org.luwrain.pim.news.persist;
 
 import java.io.*;
 import lombok.*;
+import static java.util.Objects.*;
 
 /**
  * A single news article stored in the persistent news storage.
@@ -20,8 +21,10 @@ import lombok.*;
  */
 @Data
 @NoArgsConstructor
-public class Article implements Serializable
+public final class Article implements Serializable
 {
+private static final long serialVersionUID = 1L;
+    
     /**
      * The lifecycle state of an article.
      */
@@ -79,6 +82,11 @@ public class Article implements Serializable
     /** The full article body. Excluded from {@code toString()} as it may be large. */
     @ToString.Exclude
     private String content;
+
+    @Override public String toString()
+    {
+	return requireNonNullElse(title, "");
+    }
 
     @Override public boolean equals(Object o)
     {

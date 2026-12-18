@@ -12,7 +12,7 @@ import org.luwrain.pim.tasks.persist.*;
 	   name = "tasks",
 	   title = { "en=Tasks", "ru=Задачи" },
 	   category = StarterCategory.PIM)
-public final class App extends AppBase<Strings>
+public final class App extends AppBase<Strings> implements MonoApp
 {
     private MainLayout mainLayout;
     Conv conv;
@@ -36,6 +36,11 @@ public final class App extends AppBase<Strings>
 	mainLayout.onDeactivateTask();
 	closeApp();
 	return true;
+    }
+
+        @Override public MonoApp.Result onMonoAppSecondInstance(Application app)
+    {
+	return MonoApp.Result.BRING_FOREGROUND;
     }
 
     private TaskList getDefaultTaskList()

@@ -33,7 +33,10 @@ public final class NewsFactory implements AutoCloseable
 	createDirectories(path);
 	final String dbFile = path.resolve("news.mvdb").toString();
 	log.trace("Opening the news database in " + dbFile);
-	this.store = MVStore.open(dbFile);
+	this.store = new MVStore.Builder()
+.fileName(dbFile)
+	.autoCommitDisabled()
+	.open();
 	this.articlesMap = store.openMap("articles");
 		this.groupsMap = store.openMap("groups");
 				this.keysMap = store.openMap("keys");
@@ -46,7 +49,11 @@ public final class NewsFactory implements AutoCloseable
 
 @Override public void close()
     {
+	log.trace("Closing news persistence");
 	queues.close();
+log.trace("News exec queue closed, committing the database");
+	store.commit();
+	log.trace("Closing the news database");
 	store.close();
 	log.trace("The news database closed");
     }

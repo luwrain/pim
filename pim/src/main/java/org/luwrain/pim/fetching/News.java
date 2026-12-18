@@ -53,7 +53,13 @@ public final class News extends Base
 
     boolean 		fetchGroup(Group group) throws InterruptedException
     {
+	log.trace("Starting fetching and saving articles to {}", group.toString());
 	final var freshNews = new ArrayList<Article>();
+	final var knownUri = new HashSet<>(persist.getArticleDAO().load(group))
+	.stream()
+	.filter(a -> (a.getUri() != null && !a.getUri().isBlank()))
+	.map(a -> a.getUri().trim())
+	.toList();
 	int totalCount = 0;
 	final var urls = group.getUrls();
 	if (urls != null)
@@ -76,18 +82,18 @@ public final class News extends Base
 		    totalCount += articles.size();
 		    for(final var a: articles)
 		    {
-			final int freshCount = persist.getArticleDAO().countByUriInGroup(group, a.getUri());
-			if (freshCount == 0)
+			if (a.getUri() == null || a.getUri().isBlank() || !knownUri.contains(a.getUri()))
 			    freshNews.add(a);
 		    }
 		}
-	log.trace("{} fresh articles", freshNews.size());
+	log.trace("Saving {} fresh articles to {}", freshNews.size(), group.toString());
 	for(final var a: freshNews)
 	{
 	    a.setStatus(Article.Status.NEW);
 	    persist.getArticleDAO().add(group, a);
 	    checkInterrupted();
 	}
+		log.trace("Saved {} fresh articles to {}", freshNews.size(), group.toString());
 	if (freshNews.size() > 0 )
 	    message(group.getName() + ": " + freshNews.size() + "/" + totalCount);
 	luwrain.sendBroadcastEvent(new SystemEvent(SystemEvent.Type.BROADCAST, SystemEvent.Code.REFRESH, "", "newsgroup:"));

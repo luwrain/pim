@@ -36,4 +36,16 @@ final class Conv
 		       strings.deleteTaskPopupName(),
 		       strings.deleteTaskPopupText() + " " + title);
     }
+
+    String saveToJsonPath()
+    {
+	final var res = textNotEmpty(luwrain,
+				     strings.saveToJsonPopupName(),
+				     strings.saveToJsonPopupPrefix(),
+				     "");
+	if (res == null)
+	    return null;
+	return res.trim();
+    }
 }
+
